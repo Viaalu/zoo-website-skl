@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Booking{% endblock %}
+
+{% block content %}
+<section class="ticket-page" aria-labelledby="booking-heading">
+  <div class="ticket-picker">
+    <header class="ticket-heading">
+      <p class="ticket-eyebrow">Almost there</p>
+      <h1 id="booking-heading">Your booking summary</h1>
+      <p>Check your ticket selection and enter an email for your confirmation.</p>
+    </header>
+
+    <div class="booking-list">
+      {% for key, label, description, price in ticket_types %}
+      <div class="booking-row">
+        <div>
+          <strong>{{ label }}</strong>
+          <p>{{ description }}</p>
+          <p class="booking-price">£{{ price }} each</p>
+        </div>
+        <span>{{ quantities[key] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <footer class="ticket-summary">
+      <span>Total tickets</span>
+      <strong>{{ quantities.values() | sum }}</strong>
+    </footer>
+
+    <form method="post" class="booking-form">
+      <label for="booking-email">Email address</label>
+      <input
+        type="email"
+        id="booking-email"
+        name="email"
+        value="{{ email_address }}"
+        maxlength="254"
+        autocomplete="email"
+        required
+      >
+      <button type="submit" class="ticket-save">Email my confirmation</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page">
+    <h1>Create an account</h1>
+    <form method="post" class="form">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" minlength="3" autocomplete="username" required>
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+
+      <button type="submit" class="button">Create account</button>
+    </form>
+    <p class="form-note">Already registered? <a href="{{ url_for('login') }}">Log in</a>.</p>
+  </section>
+{% endblock %}

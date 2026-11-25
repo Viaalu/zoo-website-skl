@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-image">
+  <div class="hero-text">
+    <h1>Come face to face with the wild</h1>
+    <p>Meet some of the amazing animals who call Rigit Zoo home.</p>
+    <a class="hero-button" href="#animal-explorer">Meet the animals</a>
+  </div>
+</section>
+
+<section class="animal-explorer" id="animal-explorer" aria-labelledby="animal-heading">
+  <div class="animal-explorer-heading">
+    <p class="animal-eyebrow">Explore Rigit Zoo</p>
+    <h2 id="animal-heading">Who would you like to meet?</h2>
+    <p>Choose an animal to discover a little more about it.</p>
+  </div>
+
+  <div class="animal-options">
+    {% for slug, animal in animals.items() %}
+    <a class="animal-option" href="{{ url_for('animal_detail', animal=slug) }}">
+      <img src="{{ url_for('static', filename='zoo_images/images/' ~ animal.image) }}" alt="">
+      <span>{{ animal.name }}</span>
+      <span class="animal-option-hint">View animal details</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
