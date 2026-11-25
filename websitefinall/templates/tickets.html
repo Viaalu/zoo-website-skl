@@ -13,11 +13,12 @@
 
     <form method="post" class="ticket-form">
       <div class="ticket-options">
-      {% for key, label, description in ticket_types %}
+      {% for key, label, description, price in ticket_types %}
       <div class="ticket-option">
         <div class="ticket-description">
           <h2>{{ label }}</h2>
           <p>{{ description }}</p>
+          <p class="ticket-price">£{{ price }} per ticket</p>
         </div>
         <div class="ticket-quantity">
           <input

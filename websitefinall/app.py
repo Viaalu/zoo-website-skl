@@ -1,4 +1,9 @@
+import os
+import re
 import sqlite3
+import smtplib
+import ssl
+from email.message import EmailMessage
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -8,10 +13,10 @@ app.secret_key = "dev-secret-key-change-me"
 
 DB_NAME = "users.db"
 TICKET_TYPES = (
-    ("adult", "Adult", "Ages 16–64"),
-    ("child", "Child", "Ages 3–15"),
-    ("senior", "Senior", "Ages 65 and over"),
-    ("family_pass", "Family pass", "2 adults and 2 children"),
+    ("adult", "Adult", "Ages 16–64", 15),
+    ("child", "Child", "Ages 3–15", 10),
+    ("senior", "Senior", "Ages 65 and over", 10),
+    ("family_pass", "Family pass", "2 adults and 2 children", 40),
 )
 
 
@@ -193,8 +198,7 @@ def tickets():
                 )
             )
             conn.commit()
-            flash("Your ticket selection has been saved.", "success")
-            return redirect(url_for("tickets"))
+            return redirect(url_for("booking"))
 
         saved_selection = conn.execute(
             """
@@ -214,6 +218,101 @@ def tickets():
         title="Tickets",
         quantities=quantities,
         ticket_types=TICKET_TYPES,
+    )
+
+
+@app.route("/booking", methods=["GET", "POST"])
+def booking():
+    username = session.get("user")
+    if not username:
+        flash("Please log in to view your booking.", "error")
+        return redirect(url_for("login"))
+
+    ticket_fields = tuple(ticket[0] for ticket in TICKET_TYPES)
+    conn = sqlite3.connect(DB_NAME)
+    try:
+        user = conn.execute(
+            "SELECT id FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
+
+        if not user:
+            session.pop("user", None)
+            flash("Your account could not be found. Please log in again.", "error")
+            return redirect(url_for("login"))
+
+        saved_selection = conn.execute(
+            """
+            SELECT adult, child, senior, family_pass
+            FROM ticket_selections
+            WHERE user_id = ?
+            """,
+            (user[0],)
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not saved_selection:
+        flash("Choose your tickets before continuing to booking.", "error")
+        return redirect(url_for("tickets"))
+
+    quantities = dict(zip(ticket_fields, saved_selection))
+    email_address = ""
+    if request.method == "POST":
+        email_address = request.form.get("email", "").strip()
+        if (
+            len(email_address) > 254
+            or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_address)
+        ):
+            flash("Enter a valid email address.", "error")
+        else:
+            smtp_host = os.environ.get("SMTP_HOST")
+            smtp_username = os.environ.get("SMTP_USERNAME")
+            smtp_password = os.environ.get("SMTP_PASSWORD")
+            from_address = os.environ.get("SMTP_FROM", smtp_username or "")
+            try:
+                smtp_port = int(os.environ.get("SMTP_PORT", "587"))
+            except ValueError:
+                smtp_port = 0
+
+            if not all((smtp_host, smtp_username, smtp_password, from_address)) or not 1 <= smtp_port <= 65535:
+                flash("Email sending is not configured. Set the SMTP environment variables and try again.", "error")
+            else:
+                total = sum(quantities.values())
+                lines = [
+                    f"{label}: {quantities[key]} x £{price} each"
+                    for key, label, _, price in TICKET_TYPES
+                ]
+                message = EmailMessage()
+                message["Subject"] = "Your Rigit Zoo booking confirmation"
+                message["From"] = from_address
+                message["To"] = email_address
+                message.set_content(
+                    "Thank you for booking with Rigit Zoo!\n\n"
+                    + "\n".join(lines)
+                    + f"\n\nTotal tickets: {total}\n"
+                )
+
+                try:
+                    with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+                        server.ehlo()
+                        server.starttls(context=ssl.create_default_context())
+                        server.ehlo()
+                        server.login(smtp_username, smtp_password)
+                        server.send_message(message)
+                except (OSError, smtplib.SMTPException):
+                    app.logger.exception("Failed to send booking confirmation")
+                    flash("The confirmation email could not be sent. Check the email settings and try again.", "error")
+                else:
+                    flash("Your booking confirmation was emailed.", "success")
+                    return redirect(url_for("booking"))
+
+    return render_template(
+        "booking.html",
+        title="Booking",
+        quantities=quantities,
+        ticket_types=TICKET_TYPES,
+        email_address=email_address,
     )
 
 
