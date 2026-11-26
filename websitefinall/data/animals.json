@@ -1,0 +1,23 @@
+{
+    "lion": {
+        "name": "Lion",
+        "image": "lion.jpg",
+        "description": "Lions are social big cats that live in family groups called prides.",
+        "habitat": "Grasslands and open woodlands across parts of Africa.",
+        "fact": "Lions often rest together during the heat of the day."
+    },
+    "giraffe": {
+        "name": "Giraffe",
+        "image": "giraffe.jpg",
+        "description": "Giraffes browse on leaves and shoots high in trees, using their long necks and tongues to reach food.",
+        "habitat": "Savannas and open woodlands across parts of Africa.",
+        "fact": "Each giraffe has its own unique coat pattern."
+    },
+    "elephant": {
+        "name": "Elephant",
+        "image": "elephant.jpg",
+        "description": "Elephants are intelligent, social animals that use their trunks to smell, drink, and pick up food.",
+        "habitat": "A range of habitats across Africa and Asia.",
+        "fact": "Elephants communicate through sounds, touch, and body language."
+    }
+}
