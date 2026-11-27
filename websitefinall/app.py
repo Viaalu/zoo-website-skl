@@ -1,6 +1,6 @@
 import os
 import re
-import sqlite3
+import psycopg
 import smtplib
 import ssl
 import json
@@ -12,14 +12,13 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "dev-secret-key-change-me"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY")
 
 ANIMALS_FILE = Path(__file__).parent / "data" / "animals.json"
 
 with ANIMALS_FILE.open(encoding="utf-8") as file:
     ANIMALS = json.load(file)
 
-DB_NAME = "users.db"
 TICKET_TYPES = (
     ("adult", "Adult", "Ages 16–64", 15),
     ("child", "Child", "Ages 3–15", 10),
@@ -29,32 +28,11 @@ TICKET_TYPES = (
 
 
 
-def init_db():
-    conn = sqlite3.connect(DB_NAME)
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT,
-            password TEXT
-        )
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS ticket_selections (
-            user_id INTEGER PRIMARY KEY,
-            adult INTEGER NOT NULL DEFAULT 0 CHECK (adult >= 0),
-            child INTEGER NOT NULL DEFAULT 0 CHECK (child >= 0),
-            senior INTEGER NOT NULL DEFAULT 0 CHECK (senior >= 0),
-            family_pass INTEGER NOT NULL DEFAULT 0 CHECK (family_pass >= 0),
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users (id)
-        )
-        """
-    )
-    conn.commit()
-    conn.close()
+def get_db():
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not configured.")
+    return psycopg.connect(database_url, sslmode="require")
 
 
 @app.route("/")
@@ -86,10 +64,10 @@ def register():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        conn = sqlite3.connect(DB_NAME)
+        conn = get_db()
 
         existing_user = conn.execute(
-            "SELECT 1 FROM users WHERE username = ?",
+            "SELECT 1 FROM users WHERE username = %s",
             (username,)
         ).fetchone()
 
@@ -99,7 +77,7 @@ def register():
             return render_template("register.html", title="Register")
 
         conn.execute(
-            "INSERT INTO users (username, password) VALUES (?, ?)",
+            "INSERT INTO users (username, password) VALUES (%s, %s)",
             (username, generate_password_hash(password))
         )
         conn.commit()
@@ -117,9 +95,9 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        conn = sqlite3.connect(DB_NAME)
+        conn = get_db()
         user = conn.execute(
-            "SELECT * FROM users WHERE username = ?",
+            "SELECT * FROM users WHERE username = %s",
             (username,)
         ).fetchone()
         conn.close()
@@ -185,10 +163,10 @@ def tickets():
                 ticket_types=TICKET_TYPES,
             ), 400
 
-    conn = sqlite3.connect(DB_NAME)
+    conn = get_db()
     try:
         user = conn.execute(
-            "SELECT id FROM users WHERE username = ?",
+            "SELECT id FROM users WHERE username = %s",
             (username,)
         ).fetchone()
 
@@ -203,7 +181,7 @@ def tickets():
                 """
                 INSERT INTO ticket_selections
                     (user_id, adult, child, senior, family_pass)
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s)
                 ON CONFLICT(user_id) DO UPDATE SET
                     adult = excluded.adult,
                     child = excluded.child,
@@ -226,7 +204,7 @@ def tickets():
             """
             SELECT adult, child, senior, family_pass
             FROM ticket_selections
-            WHERE user_id = ?
+            WHERE user_id = %s
             """,
             (user_id,)
         ).fetchone()
@@ -251,10 +229,10 @@ def booking():
         return redirect(url_for("login"))
 
     ticket_fields = tuple(ticket[0] for ticket in TICKET_TYPES)
-    conn = sqlite3.connect(DB_NAME)
+    conn = get_db()
     try:
         user = conn.execute(
-            "SELECT id FROM users WHERE username = ?",
+            "SELECT id FROM users WHERE username = %s",
             (username,)
         ).fetchone()
 
@@ -267,7 +245,7 @@ def booking():
             """
             SELECT adult, child, senior, family_pass
             FROM ticket_selections
-            WHERE user_id = ?
+            WHERE user_id = %s
             """,
             (user[0],)
         ).fetchone()
@@ -344,5 +322,4 @@ def not_found(e):
 
 
 if __name__ == "__main__":
-    init_db()
     app.run(debug=True)
