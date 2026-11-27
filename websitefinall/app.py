@@ -134,7 +134,7 @@ def login():
     return render_template("login.html", title="Log in")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.pop("user", None)
     flash("Logged out.", "success")
