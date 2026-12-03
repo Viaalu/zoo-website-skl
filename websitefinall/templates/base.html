@@ -65,6 +65,53 @@
     {% block content %}{% endblock %}
   </main>
 
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="site-footer-brand">
+        <a class="site-footer-logo" href="{{ url_for('home') }}">RIGIT ZOO</a>
+        <p>Meet the animals, discover fun facts, and plan a visit.</p>
+      </div>
+
+      <nav class="site-footer-nav" aria-label="Explore">
+        <h2>Explore</h2>
+        <ul>
+          <li><a href="{{ url_for('home') }}">Home</a></li>
+          <li><a href="{{ url_for('home') }}#animal-explorer">Meet the animals</a></li>
+          <li><a href="{{ url_for('about') }}">About</a></li>
+          <li><a href="{{ url_for('contact') }}">Contact</a></li>
+        </ul>
+      </nav>
+
+      <nav class="site-footer-nav" aria-label="Plan your visit">
+        <h2>Plan your visit</h2>
+        <ul>
+          <li><a href="{{ url_for('tickets') }}">Tickets</a></li>
+          {% if session.get('user') %}
+            <li><a href="{{ url_for('booking') }}">My booking</a></li>
+          {% else %}
+            <li><a href="{{ url_for('register') }}">Create an account</a></li>
+            <li><a href="{{ url_for('login') }}">Log in</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+
+      <section class="site-footer-hours" aria-labelledby="footer-hours-heading">
+        <h2 id="footer-hours-heading">Opening times</h2>
+        <dl>
+          <div>
+            <dt>Monday-Friday</dt>
+            <dd>9:00 am to 5:00 pm</dd>
+          </div>
+          <div>
+            <dt>Saturday-Sunday</dt>
+            <dd>10:00 am to 4:00 pm</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <p class="site-footer-bottom">Rigit Zoo · Discover, learn, explore.</p>
+  </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
